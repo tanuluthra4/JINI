@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Jini</title>
+  <link rel="icon" href="favicon.png">
+  <link rel="stylesheet" href="main.css">
+</head>
+<body>
+  <div class="app">
+    <div class="robot-panel">
+      <div class="robot" aria-hidden="true">
+        <div class="core" id="robot">
+          <div class="head">
+            <div class="eye left"></div>
+            <div class="eye right"></div>
+            <div class="mouth"></div>
+          </div>
+          <div class="body"><div class="chest-light"></div></div>
+          <div class="arm left"></div>
+          <div class="arm right"></div>
+          <div class="leg left"></div>
+          <div class="leg right"></div>
+        </div>
+      </div>
+      <strong>JINI</strong>
+      <div class="status" id="status" role="status">Ready</div>
+    </div>
+    <main class="chat-panel">
+      <div class="chat-history" id="history" aria-live="polite"></div>
+      <form class="composer" id="form">
+        <input id="prompt" placeholder="Try: open notepad" autocomplete="off" maxlength="1000">
+        <button class="btn">Send</button>
+        <button class="btn mic" type="button" id="mic">Speak</button>
+      </form>
+    </main>
+  </div>
+  <script src="/eel.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

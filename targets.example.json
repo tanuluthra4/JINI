@@ -1,0 +1,8 @@
+{
+  "apps": {
+    "chrome": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"
+  },
+  "sites": {
+    "leetcode": "https://leetcode.com/"
+  }
+}
