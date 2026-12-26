@@ -1,19 +1,10 @@
-# Virtual Environment 
 envjini/
-
-# Python Cache 
+.venv/
 __pycache__/
 *.pyc
-
-# Database 
-jini.db 
-
-# Secrets 
-backend/conf.py
-
-# OS files
-.DS_Store
-Thumbs.db
-
-# Memory / runtime data
-backend/memory/data.json
+.pytest_cache/
+.ruff_cache/
+.env
+jini.db
+targets.json
+.env.example

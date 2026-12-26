@@ -1,217 +1,72 @@
-# JINI – AI-Based Voice-Controlled Desktop Assistant    
+# JINI
 
-JINI is a voice-enabled AI desktop assistant that integrates real-time system automation with conversational AI.  
-It supports both command-based voice control and text-based AI interaction through a structured, safety-first architecture.   
+A voice and text desktop agent for Windows that turns a request into a **checked** action: open an app or site, play something on YouTube, or message and call a contact on WhatsApp.
 
-Unlike typical chatbot projects, JINI separates system-level command execution from AI-driven conversation, ensuring reliable automation without unintended actions.   
-The assistant maintains persistent conversational memory across sessions and supports multimodal interaction via a web-based interface.      
+The point of the project is letting an LLM choose actions without letting it do anything it likes.
 
-## Key Features
-
-- 🎤 Voice-controlled desktop commands – Open apps, launch URLs, send messages, make calls
-- 💬 Text-based conversational AI – Handles queries, knowledge retrieval, and casual conversation
-- 🗣️ Text-to-speech responses – Unified voice output for both AI and system responses
-- 🧠 AI-powered responses – Gemini API primary, HugChat fallback for resilience
-- 🖥️ System automation – Launch apps, play media, WhatsApp communication
-- 📁 Local SQLite database – Stores contacts and system commands safely
-- 🌐 Web-based frontend – Supports text input (index.html) and voice input (mic.html)
-- 🔐 Environment-based API key handling – No sensitive data committed
-
-## Persistent Memory Model
-
-JINI maintains unified conversational memory across both text and voice interactions:
-
-- Shared storage: All messages, from both index.html and mic.html, are persisted in the same memory store
-- Chronological history: Messages are timestamped and displayed in order
-- Reload continuity: Conversation persists across page reloads and app restarts
-- Explicit clearing: Users can clear memory manually
-- Safety-first separation: Voice commands trigger handlers, but text inputs never execute system-level actions
-
-This ensures JINI behaves as one consistent assistant, not two separate interfaces.
-
-## AI vs Command Handling 
-
-1. Voice Commands (Command Mode):
-
-- Classified first using intent.py
-- Routed to appropriate handler:
-- SYSTEM: system_handler.py → Opens apps, launches URLs
-- COMMUNICATION: communication_handler.py → WhatsApp messages, calls, video calls
-- MEDIA: media_handler.py → YouTube/media playback
-
-2. Text Inputs (Chatbot Mode):
-
-- Handled only by feature.py
-- Uses Gemini API → HugChat fallback
-- No system command execution to ensure security
-
-3. Design Decision:
-Voice commands and AI queries are intentionally separated to prevent accidental system actions and maintain reliability.
-
-## System Architecture Overview
-
-JINI uses two independent input pipelines, intentionally designed to handle different interaction types.
-
-1. Text Input Pipeline (Chatbot Mode)
-Handles text-based interaction exclusively through AI. This pipeline does not trigger system commands, ensuring safe responses.
-Purpose:
-- General conversation
-- Knowledge-based queries
-- AI assistance
-Flow:
-Text Input → feature.py (Gemini AI + HugChat fallback) → Voice & Text Output
-Text input does not trigger system commands to avoid ambiguity and unintended execution.
-
-2. Voice Input Pipeline (Command Mode)
-Voice input is command-oriented and therefore classified before execution.
-Purpose:
-- Open applications
-- Play media (YouTube, songs)
-- Call or message stored contacts
-- Perform system-level actions
-Flow:
-```text
-    Microphone Input
-        ↓
-    Speech-to-Text (input/speech.py)
-        ↓
-    Intent Classification (intent.py)
-        ├─ SYSTEM → system_handler.py → Open apps / URLs
-        ├─ COMMUNICATION → communication_handler.py → WhatsApp / Calls / Messages
-        ├─ MEDIA → media_handler.py → YouTube / Media Playback
-        └─ AI → feature.py → Conversational AI
-        ↓
-    Text-to-Speech Output (helper.py)
-```
-This separation ensures accuracy, security, and reliability in system control.
-
-## Project Structure
+## How it works
 
 ```text
-JINI/
-│
-├── backend/
-│   ├── command.py                    # Command router (routes input to correct handler)
-│   ├── feature.py                    # AI chatbot only (Gemini + HugChat fallback)
-│   ├── helper.py                     # Utility functions (speak, extract words, etc.)
-│   ├── conf.py                       # Configuration (API keys, assistant name)
-│   ├── db.py                         # Database setup and access
-│   ├── intent.py                     # Input classification: SYSTEM, COMMUNICATION, MEDIA, AI
-│   ├── handlers/
-│   │   ├── system_handler.py         # System commands (open apps, launch URLs)
-│   │   ├── communication_handler.py  # WhatsApp, calls, messages
-│   │   └── media_handler.py          # YouTube/media playback
-│   └── input/
-│       └── speech.py                 # Speech-to-text logic
-│
-├── frontend/
-│   ├── html/
-│   │   ├── index.html                 # Chatbot interface (text input)
-│   │   └── mic.html                   # Voice interaction UI
-│   ├── css/
-│   │   ├── main.css                   # Chatbot UI styles
-│   │   └── mic.css                    # Mic UI styles
-│   ├── js/
-│   │   ├── app.js                     # Chatbot logic + memory handling
-│   │   └── mic.js                     # Microphone input + audio visualization
-│   └── assets/
-│       └── favicon.png                # JINI application icon
-│
-├── main.py                             # Application entry point (launches Eel UI)
-├── jini.db                             # SQLite database (generated locally)
-├── requirements.txt                    # Python dependencies
-├── .env                                # Environment variables (not committed)
-├── .gitignore
-└── README.md
+voice or text
+     |
+  rule router ── exact command? ──────────┐   local, no API call
+     | no                                  |
+  Gemini tool calling ── text answer       |
+     | tool call                           |
+     └─────────────────────────────> validate ─> confirm ─> run
 ```
 
-## Database Design
+## Safety
 
-The project uses SQLite for lightweight local storage.
-Tables
-sys_command – Stores application names and executable paths/URLs
-contacts – Stores contact names and phone numbers
-Sensitive data is excluded from version control.
+- **Closed tool set.** Only the four functions in `jini/tools.py` can run.
+- **Allowlisted targets.** Apps and sites must be listed in the defaults or `targets.json`.
+- **No shell.** Commands are never built as shell strings.
+- **Model output is untrusted.** Tool name and arguments are validated before use.
+- **Confirmation** before messages and calls. Messages are drafted; you press send.
+- **Exact contact match**, so a partial name can't reach the wrong person.
 
-## Technologies Used
+## Setup (Windows, Python 3.13)
 
-1. Backend
-- Python
-- SQLite
-- SpeechRecognition
-- Pyttsx3
-- PyAutoGUI
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+copy .env.example .env      # add your Gemini API key
+python -m jini add-contact mom 9999999999
+python -m jini              # window (needs Edge)
+python -m jini --cli        # terminal
+```
 
-2. Frontend
-- HTML
-- CSS
-- JavaScript
-- Eel (Python–Web bridge)
+Without an API key, direct commands still work. To allow more apps and sites, copy `targets.example.json` to `targets.json`.
 
-3. APIs & Tools
-- Google Gemini AI
-- Picovoice (Wake word detection)
-- YouTube automation
-- Text-to-Speech engine (SAPI5)
+## Tests and evaluation
 
-## Installation & Setup
+```powershell
+pip install -r requirements-dev.txt
+python -m pytest
+python -m evals.run           # rules only
+python -m evals.run --llm     # rules plus Gemini
+```
 
-1. Clone Repository  
-git clone https://github.com/tanuluthra4/JINI.git  
-cd JINI  
+`evals/cases.jsonl` holds 30 requests, including questions that look like commands and unsafe instructions. The runner reports correct routing, actions triggered when none was wanted, and latency. It never executes a tool.
 
-2. Create Virtual Environment   
-python -m venv envjini  
-envjini\Scripts\activate  
+| Mode | Correct | Unwanted actions |
+|---|---|---|
+| Rules only | 23/30 | 0 |
+| Rules + Gemini | not yet measured | not yet measured |
 
-3. Install Dependencies  
-pip install -r requirements.txt  
-
-4. Configure Environment Variables  
-Create a .env file:  
-GEMINI_API_KEY=your_api_key
-ASSISTANT_NAME=JINI  
-
-5. Run Application   
-python main.py  
-
-## Design Decisions
-
-- Separate input pipelines: Voice commands trigger handlers, text input goes only to AI
-- Command classification: All voice commands are classified first to avoid unintended actions
-- AI fallback: Text inputs handled only by feature.py ensures system safety
-- Persistent memory: Unified storage across text and voice modes for consistency
-- Modular backend: Handlers for system, communication, and media make code maintainable
-- Local database: Ensures offline capability for contacts and system commands
-
-These choices were made to ensure robustness, clarity, and system safety.
+The cases were written alongside the rules, so treat this as a regression check, not a measure of how well it generalises.
 
 ## Limitations
 
-- Platform dependent (Windows-based)
-- Requires internet for AI responses
-- Limited to predefined system commands
-- Voice recognition accuracy depends on environment noise
+- Windows only for opening apps.
+- Speech recognition uses Google's web service, so it needs internet.
+- Each request stands alone: there is no conversation memory.
+- One action per request.
+- Push-to-talk only; no wake word.
 
-## Future Enhancements
+## Project background
 
-- Cross-platform support
-- User authentication
-- Dynamic command learning
-- Mobile integration
-- Enhanced NLP-based command classification
-- Cloud-based database synchronization
+B.Tech Capstone Project, Department of Computer Engineering, J.C. Bose University of Science & Technology, YMCA, Faridabad.
 
-## Academic Declaration
-
-This project is developed as part of the B.Tech Capstone Project under the Department of Computer Engineering,
-J.C. Bose University of Science & Technology, YMCA, Faridabad.
-
-## Author
-
-Tanu Luthra  
-B.Tech Computer Engineering  
-J.C. Bose University of Science & Technology, YMCA  
-
-## Demo
-A short screen recording demonstrating memory persistence, voice commands, and reload recovery is included in the repository.
+**Author:** Tanu Luthra
